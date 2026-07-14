@@ -1,0 +1,73 @@
+========================================================================
+                      TEST REPORT: REFACTORING FOODBUG
+========================================================================
+Hệ thống: FoodBug Order Processing
+Trạng thái: Hoàn thành Refactor (Áp dụng nguyên lý SRP)
+Mục tiêu test: Đảm bảo luồng dữ liệu (Data flow) hoạt động đúng như 
+               Legacy Code và xử lý chính xác các Edge Cases.
+========================================================================
+
+------------------------------------------------------------------------
+CASE 1: ĐƠN HÀNG HỢP LỆ (VALID ORDER)
+------------------------------------------------------------------------
+* Dữ liệu đầu vào (Input):
+  {
+      email: "khachhang@gmail.com",
+      items: [
+          { name: "Pizza", price: 150000, quantity: 2 },
+          { name: "Coca", price: 20000, quantity: 3 }
+      ]
+  }
+
+* Nhật ký hệ thống (Console Log):
+  --- Bắt đầu xử lý đơn hàng ---
+  [DB] Đã lưu đơn hàng 482 vào CSDL.
+  [EMAIL] Đang gửi biên lai tới khachhang@gmail.com...
+  [EMAIL] Nội dung: Tổng tiền của bạn là 396,000 VND.
+
+* Kết quả trả về (Output):
+  { status: 'SUCCESS', orderId: 482, total: 396000 }
+
+* Đánh giá: THÀNH CÔNG (Pass). Logic tính toán kinh tế (giá gốc 360k + 10% VAT = 396k) chạy hoàn toàn chính xác so với bản cũ.
+
+------------------------------------------------------------------------
+CASE 2: LỖI ĐỊNH DẠNG EMAIL (INVALID EMAIL FORMAT)
+------------------------------------------------------------------------
+* Dữ liệu đầu vào (Input):
+  {
+      email: "khachhang_sai_format",
+      items: [{ name: "Mì Ý", price: 90000, quantity: 1 }]
+  }
+
+* Nhật ký hệ thống (Console Log):
+  --- Bắt đầu xử lý đơn hàng ---
+  [THẤT BẠI] Email không hợp lệ!
+
+* Kết quả trả về (Output):
+  { status: 'FAILED', message: 'Email không hợp lệ!' }
+
+* Đánh giá: THÀNH CÔNG (Pass). Hàm validateOrder() đã chặn đứng luồng xử lý (Early Return) ngay tại Bước 1, không cho hệ thống chạy xuống phần tính tiền và lưu CSDL, đúng như kỳ vọng bảo mật.
+
+------------------------------------------------------------------------
+CASE 3: LỖI GIỎ HÀNG TRỐNG (EMPTY CART)
+------------------------------------------------------------------------
+* Dữ liệu đầu vào (Input):
+  {
+      email: "test@gmail.com",
+      items: []
+  }
+
+* Nhật ký hệ thống (Console Log):
+  --- Bắt đầu xử lý đơn hàng ---
+  [THẤT BẠI] Đơn hàng rỗng!
+
+* Kết quả trả về (Output):
+  { status: 'FAILED', message: 'Đơn hàng rỗng!' }
+
+* Đánh giá: THÀNH CÔNG (Pass). Hệ thống phát hiện mảng items có độ dài bằng 0 và trả về thông báo lỗi chính xác, không gây lỗi crash loop.
+
+========================================================================
+KẾT LUẬN (CONCLUSION)
+========================================================================
+- Tất cả các trường hợp kiểm thử (Test cases) đều khớp 100% với Business Logic ban đầu của hệ thống.
+- Việc cô lập mã nguồn thành các hàm đơn chức năng giúp hệ thống chạy ổn định và sẵn sàng cho các đợt cập nhật tính năng tiếp theo của phòng Marketing hoặc DB Admin mà không sợ ảnh hưởng lẫn nhau.
